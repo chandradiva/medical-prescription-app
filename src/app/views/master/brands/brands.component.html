@@ -1,0 +1,223 @@
+<div class="animated fadeIn">
+
+  <div *ngIf="alert" class="alert alert-{{ alert.type }} alert-dismissible fade show" role="alert">
+    {{ alert.message }}
+    <button type="button" class="close" aria-label="Close" (click)="alert = null">
+      <span aria-hidden="true">&times;</span>
+    </button>
+  </div>
+
+  <div class="card">
+    <div class="card-header d-flex align-items-center">
+      <strong><i class="icon-tag mr-1"></i> Daftar Merek Obat</strong>
+      <button type="button" class="btn btn-primary btn-sm ml-auto" (click)="openAdd()">
+        <i class="fa fa-plus"></i> Tambah Merek
+      </button>
+    </div>
+
+    <div class="card-body">
+      <!-- Toolbar -->
+      <div class="row mb-3">
+        <div class="col-md-6 col-lg-5">
+          <form (ngSubmit)="search()">
+            <div class="input-group">
+              <input type="text" class="form-control" name="keyword" [(ngModel)]="keyword"
+                     placeholder="Cari kode atau nama merek...">
+              <div class="input-group-append">
+                <button *ngIf="keyword" type="button" class="btn btn-outline-secondary" title="Hapus pencarian"
+                        (click)="clearSearch()">
+                  <i class="fa fa-times"></i>
+                </button>
+                <button type="submit" class="btn btn-primary">
+                  <i class="fa fa-search"></i> Cari
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="col-md-6 col-lg-7 text-md-right mt-2 mt-md-0">
+          <label class="mb-0 mr-2 text-muted">Tampilkan</label>
+          <select class="form-control d-inline-block w-auto" name="size" [(ngModel)]="size"
+                  (ngModelChange)="onSizeChanged()">
+            <option [ngValue]="10">10</option>
+            <option [ngValue]="25">25</option>
+            <option [ngValue]="50">50</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="table-responsive">
+        <table class="table table-bordered table-striped table-hover mb-0">
+          <thead class="thead-light">
+            <tr>
+              <th style="width: 60px" class="text-center">No</th>
+              <th style="cursor: pointer" (click)="sort('code')">Kode <i [class]="sortIcon('code')"></i></th>
+              <th style="cursor: pointer" (click)="sort('name')">Nama Merek <i [class]="sortIcon('name')"></i></th>
+              <th style="width: 110px" class="text-center">Status</th>
+              <th style="width: 170px; cursor: pointer" (click)="sort('createdDate')">
+                Dibuat <i [class]="sortIcon('createdDate')"></i>
+              </th>
+              <th style="width: 140px" class="text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="loading">
+              <td colspan="6" class="text-center text-muted py-4">
+                <span class="spinner-border spinner-border-sm mr-1"></span> Memuat data...
+              </td>
+            </tr>
+            <tr *ngIf="!loading && brands.length === 0">
+              <td colspan="6" class="text-center text-muted py-4">Tidak ada data merek obat</td>
+            </tr>
+            <ng-container *ngIf="!loading">
+              <tr *ngFor="let brand of brands; let i = index">
+                <td class="text-center">{{ rowNumber(i) }}</td>
+                <td>{{ brand.code }}</td>
+                <td>{{ brand.name }}</td>
+                <td class="text-center">
+                  <span class="badge {{ statusClass(brand.status) }}">{{ brand.status }}</span>
+                </td>
+                <td>{{ brand.createdDate || '-' }}</td>
+                <td class="text-center text-nowrap">
+                  <button type="button" class="btn btn-sm btn-info mr-1" title="Lihat" (click)="openView(brand)">
+                    <i class="fa fa-eye"></i>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-warning mr-1" title="Ubah" (click)="openEdit(brand)">
+                    <i class="fa fa-pencil"></i>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-danger" title="Hapus" (click)="openDelete(brand)">
+                    <i class="fa fa-trash"></i>
+                  </button>
+                </td>
+              </tr>
+            </ng-container>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="d-flex flex-wrap align-items-center justify-content-between mt-3">
+        <small class="text-muted mb-2">
+          Menampilkan {{ rangeStart }} - {{ rangeEnd }} dari {{ totalElements }} data
+        </small>
+        <pagination *ngIf="totalElements > size"
+                    class="mb-0"
+                    [totalItems]="totalElements"
+                    [itemsPerPage]="size"
+                    [ngModel]="page"
+                    [maxSize]="5"
+                    [boundaryLinks]="true"
+                    [rotate]="false"
+                    previousText="&lsaquo;" nextText="&rsaquo;" firstText="&laquo;" lastText="&raquo;"
+                    (pageChanged)="onPageChanged($event)">
+        </pagination>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= VIEW POPUP ================= -->
+<div bsModal #viewModal="bs-modal" class="modal fade" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-info" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h4 class="modal-title">Detail Merek Obat</h4>
+        <button type="button" class="close" (click)="viewModal.hide()" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body" *ngIf="selectedBrand">
+        <div *ngIf="viewLoading" class="text-muted small mb-2">
+          <span class="spinner-border spinner-border-sm mr-1"></span> Memuat data terbaru...
+        </div>
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Kode</dt>
+          <dd class="col-sm-8">{{ selectedBrand.code }}</dd>
+          <dt class="col-sm-4">Nama Merek</dt>
+          <dd class="col-sm-8">{{ selectedBrand.name }}</dd>
+          <dt class="col-sm-4">Status</dt>
+          <dd class="col-sm-8">
+            <span class="badge {{ statusClass(selectedBrand.status) }}">{{ selectedBrand.status }}</span>
+          </dd>
+          <dt class="col-sm-4">Dibuat</dt>
+          <dd class="col-sm-8">{{ selectedBrand.createdDate || '-' }}</dd>
+          <dt class="col-sm-4">Diperbarui</dt>
+          <dd class="col-sm-8 mb-0">{{ selectedBrand.updatedDate || '-' }}</dd>
+        </dl>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="viewModal.hide()">Tutup</button>
+        <button type="button" class="btn btn-warning" (click)="editFromView()">
+          <i class="fa fa-pencil"></i> Ubah
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ADD / EDIT POPUP ================= -->
+<div bsModal #formModal="bs-modal" class="modal fade" tabindex="-1" role="dialog" aria-hidden="true"
+     [config]="{ backdrop: 'static', keyboard: false }">
+  <div class="modal-dialog modal-primary" role="document">
+    <div class="modal-content">
+      <form #brandForm="ngForm" (ngSubmit)="onSaveClicked()" novalidate>
+        <div class="modal-header">
+          <h4 class="modal-title">{{ formMode === 'edit' ? 'Ubah Merek Obat' : 'Tambah Merek Obat' }}</h4>
+          <button type="button" class="close" (click)="formModal.hide()" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div *ngIf="formError" class="alert alert-danger py-2">{{ formError }}</div>
+
+          <div class="form-group">
+            <label for="brandCode">Kode <span class="text-danger">*</span></label>
+            <input id="brandCode" type="text" class="form-control" name="code" #code="ngModel"
+                   [(ngModel)]="form.code" required maxlength="100"
+                   [class.is-invalid]="code.invalid && code.touched" placeholder="Contoh: BRD-001">
+            <div class="invalid-feedback" *ngIf="code.errors?.required">Kode wajib diisi</div>
+          </div>
+
+          <div class="form-group mb-0">
+            <label for="brandName">Nama Merek <span class="text-danger">*</span></label>
+            <input id="brandName" type="text" class="form-control" name="name" #name="ngModel"
+                   [(ngModel)]="form.name" required maxlength="150"
+                   [class.is-invalid]="name.invalid && name.touched" placeholder="Contoh: Kalbe Farma">
+            <div class="invalid-feedback" *ngIf="name.errors?.required">Nama merek wajib diisi</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="formModal.hide()">Batal</button>
+          <button type="submit" class="btn btn-primary">
+            <i class="fa fa-save"></i> Simpan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ================= CONFIRMATION POPUP (save & delete) ================= -->
+<div bsModal #confirmModal="bs-modal" class="modal fade confirm-modal" tabindex="-1" role="dialog" aria-hidden="true"
+     [config]="{ backdrop: 'static', keyboard: false }" style="z-index: 1060; background: rgba(0, 0, 0, .3);">
+  <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
+    <div class="modal-content" *ngIf="confirm">
+      <div class="modal-header">
+        <h5 class="modal-title">{{ confirm.title }}</h5>
+      </div>
+      <div class="modal-body">
+        {{ confirm.message }}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" [disabled]="processing" (click)="confirmModal.hide()">
+          Batal
+        </button>
+        <button type="button" class="btn {{ confirm.confirmClass }}" [disabled]="processing" (click)="onConfirm()">
+          <span *ngIf="processing" class="spinner-border spinner-border-sm mr-1"></span>
+          {{ confirm.confirmText }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

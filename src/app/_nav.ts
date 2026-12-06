@@ -41,103 +41,52 @@ export const navItems: NavData[] = [
   },
   {
     title: true,
-    name: 'Theme'
+    name: 'Main Menu'
   },
   {
-    name: 'Colors',
-    url: '/theme/colors',
-    icon: 'icon-drop'
-  },
-  {
-    name: 'Typography',
-    url: '/theme/typography',
-    icon: 'icon-pencil'
-  },
-  {
-    title: true,
-    name: 'Components'
-  },
-  {
-    name: 'Base',
-    url: '/base',
+    name: 'Master Data',
+    url: '/master',
     icon: 'icon-puzzle',
     children: [
       {
-        name: 'Cards',
-        url: '/base/cards',
+        name: 'Dafter Obat',
+        url: '/master/medicines',
         icon: 'icon-puzzle'
       },
       {
-        name: 'Carousels',
-        url: '/base/carousels',
+        name: 'Daftar PBF',
+        url: '/master/pbfs',
         icon: 'icon-puzzle'
       },
       {
-        name: 'Collapses',
-        url: '/base/collapses',
+        name: 'Daftar Pasien',
+        url: '/master/patients',
         icon: 'icon-puzzle'
       },
       {
-        name: 'Forms',
-        url: '/base/forms',
+        name: 'Daftar Sales',
+        url: '/master/sales',
         icon: 'icon-puzzle'
       },
       {
-        name: 'Pagination',
-        url: '/base/paginations',
+        name: 'Daftar Dokter',
+        url: '/master/doctors',
         icon: 'icon-puzzle'
       },
       {
-        name: 'Popovers',
-        url: '/base/popovers',
+        name: 'Satuan Obat',
+        url: '/master/unit-medicines',
         icon: 'icon-puzzle'
       },
       {
-        name: 'Progress',
-        url: '/base/progress',
+        name: 'Daftar Dept Gudang',
+        url: '/master/warehouses',
         icon: 'icon-puzzle'
       },
       {
-        name: 'Switches',
-        url: '/base/switches',
+        name: 'Daftar Merek Obat',
+        url: '/master/brands',
         icon: 'icon-puzzle'
-      },
-      {
-        name: 'Tables',
-        url: '/base/tables',
-        icon: 'icon-puzzle'
-      },
-      {
-        name: 'Tabs',
-        url: '/base/tabs',
-        icon: 'icon-puzzle'
-      },
-      {
-        name: 'Tooltips',
-        url: '/base/tooltips',
-        icon: 'icon-puzzle'
-      }
-    ]
-  },
-  {
-    name: 'Buttons',
-    url: '/buttons',
-    icon: 'icon-cursor',
-    children: [
-      {
-        name: 'Buttons',
-        url: '/buttons/buttons',
-        icon: 'icon-cursor'
-      },
-      {
-        name: 'Dropdowns',
-        url: '/buttons/dropdowns',
-        icon: 'icon-cursor'
-      },
-      {
-        name: 'Brand Buttons',
-        url: '/buttons/brand-buttons',
-        icon: 'icon-cursor'
       }
     ]
   },
@@ -245,30 +194,5 @@ export const navItems: NavData[] = [
         icon: 'icon-star'
       }
     ]
-  },
-  {
-    name: 'Disabled',
-    url: '/dashboard',
-    icon: 'icon-ban',
-    badge: {
-      variant: 'secondary',
-      text: 'NEW'
-    },
-    attributes: { disabled: true },
-  },
-  {
-    name: 'Download CoreUI',
-    url: 'http://coreui.io/angular/',
-    icon: 'icon-cloud-download',
-    class: 'mt-auto',
-    variant: 'success',
-    attributes: { target: '_blank', rel: 'noopener' }
-  },
-  {
-    name: 'Try CoreUI PRO',
-    url: 'http://coreui.io/pro/angular/',
-    icon: 'icon-layers',
-    variant: 'danger',
-    attributes: { target: '_blank', rel: 'noopener' }
   }
 ];
