@@ -50,7 +50,7 @@ export const navItems: NavData[] = [
     children: [
       {
         name: 'Dafter Obat',
-        url: '/master/medicines',
+        url: '/master/medications',
         icon: 'icon-puzzle'
       },
       {

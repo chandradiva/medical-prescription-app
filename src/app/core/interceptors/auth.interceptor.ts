@@ -29,7 +29,7 @@ export class AuthInterceptor implements HttpInterceptor {
   ) {}
 
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-    if (!this.isApiRequest(req) || this.isPublicAuthRequest(req)) {
+    if (!this.isApiRequest(req) || this.isPublicRequest(req)) {
       return next.handle(req);
     }
 
@@ -85,7 +85,11 @@ export class AuthInterceptor implements HttpInterceptor {
     return req.url.indexOf(environment.apiUrl) === 0;
   }
 
-  private isPublicAuthRequest(req: HttpRequest<any>): boolean {
-    return req.url.indexOf('/auth/login') !== -1 || req.url.indexOf('/auth/refresh') !== -1;
+  /** Public API paths (no token sent). Keep in sync with PUBLIC_PATHS in the API's SecurityConfig. */
+  private static readonly PUBLIC_PATHS = ['/auth/login', '/auth/refresh', '/users/register', '/lovs'];
+
+  private isPublicRequest(req: HttpRequest<any>): boolean {
+    const path = req.url.substring(environment.apiUrl.length).split('?')[0];
+    return AuthInterceptor.PUBLIC_PATHS.some(p => path === p || path.indexOf(p + '/') === 0);
   }
 }

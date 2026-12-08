@@ -25,10 +25,10 @@ interface ConfirmState {
 })
 export class BrandsComponent implements OnInit, OnDestroy {
 
-  @ViewChild('viewModal', { static: true }) viewModal: ModalDirective;
-  @ViewChild('formModal', { static: true }) formModal: ModalDirective;
-  @ViewChild('confirmModal', { static: true }) confirmModal: ModalDirective;
-  @ViewChild('brandForm', { static: true }) brandForm: NgForm;
+  @ViewChild('viewModal', { static: true }) viewModal!: ModalDirective;
+  @ViewChild('formModal', { static: true }) formModal!: ModalDirective;
+  @ViewChild('confirmModal', { static: true }) confirmModal!: ModalDirective;
+  @ViewChild('brandForm', { static: true }) brandForm!: NgForm;
 
   // ---- table ----
   brands: Brand[] = [];

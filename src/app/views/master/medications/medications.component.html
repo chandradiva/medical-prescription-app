@@ -1,0 +1,447 @@
+<div class="animated fadeIn">
+
+  <div *ngIf="alert" class="alert alert-{{ alert.type }} alert-dismissible fade show" role="alert">
+    {{ alert.message }}
+    <button type="button" class="close" aria-label="Close" (click)="alert = null">
+      <span aria-hidden="true">&times;</span>
+    </button>
+  </div>
+
+  <div class="card">
+    <div class="card-header d-flex align-items-center">
+      <strong><i class="fa fa-medkit mr-1"></i> Daftar Obat</strong>
+      <button type="button" class="btn btn-primary btn-sm ml-auto" (click)="openAdd()">
+        <i class="fa fa-plus"></i> Tambah Obat
+      </button>
+    </div>
+
+    <div class="card-body">
+      <!-- Toolbar -->
+      <div class="row mb-3">
+        <div class="col-md-6 col-lg-5">
+          <form (ngSubmit)="search()">
+            <div class="input-group">
+              <input type="text" class="form-control" name="keyword" [(ngModel)]="keyword"
+                     placeholder="Cari kode item atau nama obat...">
+              <div class="input-group-append">
+                <button *ngIf="keyword" type="button" class="btn btn-outline-secondary" title="Hapus pencarian"
+                        (click)="clearSearch()">
+                  <i class="fa fa-times"></i>
+                </button>
+                <button type="submit" class="btn btn-primary">
+                  <i class="fa fa-search"></i> Cari
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="col-md-6 col-lg-7 text-md-right mt-2 mt-md-0">
+          <label class="mb-0 mr-2 text-muted">Tampilkan</label>
+          <select class="form-control d-inline-block w-auto" name="size" [(ngModel)]="size"
+                  (ngModelChange)="onSizeChanged()">
+            <option [ngValue]="10">10</option>
+            <option [ngValue]="25">25</option>
+            <option [ngValue]="50">50</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="table-responsive">
+        <table class="table table-bordered table-striped table-hover mb-0">
+          <thead class="thead-light">
+            <tr>
+              <th style="width: 60px" class="text-center">No</th>
+              <th style="cursor: pointer" (click)="sort('itemCode')">Kode Item <i [class]="sortIcon('itemCode')"></i></th>
+              <th style="cursor: pointer" (click)="sort('name')">Nama Obat <i [class]="sortIcon('name')"></i></th>
+              <th>Gudang</th>
+              <th class="text-right">Harga Beli</th>
+              <th class="text-right" style="cursor: pointer" (click)="sort('sellPrice')">
+                Harga Jual <i [class]="sortIcon('sellPrice')"></i>
+              </th>
+              <th class="text-right">Min. Stok</th>
+              <th class="text-center">Batch</th>
+              <th style="width: 100px" class="text-center">Status</th>
+              <th style="width: 140px" class="text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="loading">
+              <td colspan="10" class="text-center text-muted py-4">
+                <span class="spinner-border spinner-border-sm mr-1"></span> Memuat data...
+              </td>
+            </tr>
+            <tr *ngIf="!loading && medications.length === 0">
+              <td colspan="10" class="text-center text-muted py-4">Tidak ada data obat</td>
+            </tr>
+            <ng-container *ngIf="!loading">
+              <tr *ngFor="let m of medications; let i = index">
+                <td class="text-center">{{ rowNumber(i) }}</td>
+                <td>{{ m.itemCode }}</td>
+                <td>{{ m.name }}</td>
+                <td>{{ m.warehouse || '-' }}</td>
+                <td class="text-right">{{ m.purchasePrice != null ? 'Rp ' + (m.purchasePrice | number:'1.0-2') : '-' }}</td>
+                <td class="text-right">{{ m.sellPrice != null ? 'Rp ' + (m.sellPrice | number:'1.0-2') : '-' }}</td>
+                <td class="text-right">{{ m.minimumStock | number }}</td>
+                <td class="text-center">{{ m.batches ? m.batches.length : 0 }}</td>
+                <td class="text-center">
+                  <span class="badge {{ statusClass(m.status) }}">{{ m.status }}</span>
+                </td>
+                <td class="text-center text-nowrap">
+                  <button type="button" class="btn btn-sm btn-info mr-1" title="Lihat" (click)="openView(m)">
+                    <i class="fa fa-eye"></i>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-warning mr-1" title="Ubah" (click)="openEdit(m)">
+                    <i class="fa fa-pencil"></i>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-danger" title="Hapus" (click)="openDelete(m)">
+                    <i class="fa fa-trash"></i>
+                  </button>
+                </td>
+              </tr>
+            </ng-container>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="d-flex flex-wrap align-items-center justify-content-between mt-3">
+        <small class="text-muted mb-2">
+          Menampilkan {{ rangeStart }} - {{ rangeEnd }} dari {{ totalElements }} data
+        </small>
+        <pagination *ngIf="totalElements > size"
+                    class="mb-0"
+                    [totalItems]="totalElements"
+                    [itemsPerPage]="size"
+                    [ngModel]="page"
+                    [maxSize]="5"
+                    [boundaryLinks]="true"
+                    [rotate]="false"
+                    previousText="&lsaquo;" nextText="&rsaquo;" firstText="&laquo;" lastText="&raquo;"
+                    (pageChanged)="onPageChanged($event)">
+        </pagination>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= VIEW POPUP ================= -->
+<div bsModal #viewModal="bs-modal" class="modal fade" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-info" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h4 class="modal-title">Detail Obat</h4>
+        <button type="button" class="close" (click)="viewModal.hide()" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body" *ngIf="selectedMedication as m">
+        <div *ngIf="viewLoading" class="text-muted small mb-2">
+          <span class="spinner-border spinner-border-sm mr-1"></span> Memuat data terbaru...
+        </div>
+        <div class="row">
+          <div class="col-md-6">
+            <dl class="row mb-0">
+              <dt class="col-sm-5">Kode Item</dt>
+              <dd class="col-sm-7">{{ m.itemCode }}</dd>
+              <dt class="col-sm-5">Nama Obat</dt>
+              <dd class="col-sm-7">{{ m.name }}</dd>
+              <dt class="col-sm-5">Merek</dt>
+              <dd class="col-sm-7 text-break">{{ optionLabel(brandOptions, m.brandId) }}</dd>
+              <dt class="col-sm-5">Satuan</dt>
+              <dd class="col-sm-7 text-break">{{ optionLabel(unitOptions, m.unitId) }}</dd>
+              <dt class="col-sm-5">Tipe Item</dt>
+              <dd class="col-sm-7 text-break">{{ optionLabel(itemTypeOptions, m.itemType) }}</dd>
+              <dt class="col-sm-5">Varian</dt>
+              <dd class="col-sm-7 text-break">{{ optionLabel(variantOptions, m.variant) }}</dd>
+              <dt class="col-sm-5">Kategori</dt>
+              <dd class="col-sm-7 text-break">{{ optionLabel(categoryOptions, m.category) }}</dd>
+            </dl>
+          </div>
+          <div class="col-md-6">
+            <dl class="row mb-0">
+              <dt class="col-sm-5">Gudang</dt>
+              <dd class="col-sm-7">{{ m.warehouse || '-' }}</dd>
+              <dt class="col-sm-5">Harga Beli</dt>
+              <dd class="col-sm-7">{{ m.purchasePrice != null ? 'Rp ' + (m.purchasePrice | number:'1.0-2') : '-' }}</dd>
+              <dt class="col-sm-5">Harga Jual</dt>
+              <dd class="col-sm-7">{{ m.sellPrice != null ? 'Rp ' + (m.sellPrice | number:'1.0-2') : '-' }}</dd>
+              <dt class="col-sm-5">Minimum Stok</dt>
+              <dd class="col-sm-7">{{ m.minimumStock | number }}</dd>
+              <dt class="col-sm-5">Status</dt>
+              <dd class="col-sm-7"><span class="badge {{ statusClass(m.status) }}">{{ m.status }}</span></dd>
+              <dt class="col-sm-5">Dibuat</dt>
+              <dd class="col-sm-7">{{ m.createdDate || '-' }}</dd>
+              <dt class="col-sm-5">Diperbarui</dt>
+              <dd class="col-sm-7">{{ m.updatedDate || '-' }}</dd>
+            </dl>
+          </div>
+        </div>
+
+        <h6 class="mt-3">Batch</h6>
+        <table class="table table-sm table-bordered mb-0">
+          <thead class="thead-light">
+            <tr>
+              <th style="width: 50px" class="text-center">No</th>
+              <th>Batch No</th>
+              <th>Expiry Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="!m.batches || m.batches.length === 0">
+              <td colspan="3" class="text-center text-muted">Tidak ada batch</td>
+            </tr>
+            <tr *ngFor="let b of m.batches; let i = index">
+              <td class="text-center">{{ i + 1 }}</td>
+              <td>{{ b.batchNo }}</td>
+              <td>{{ b.expiryDate }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="viewModal.hide()">Tutup</button>
+        <button type="button" class="btn btn-warning" (click)="editFromView()">
+          <i class="fa fa-pencil"></i> Ubah
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ADD / EDIT POPUP ================= -->
+<div bsModal #formModal="bs-modal" class="modal fade" tabindex="-1" role="dialog" aria-hidden="true"
+     [config]="{ backdrop: 'static', keyboard: false }">
+  <div class="modal-dialog modal-lg modal-primary" role="document">
+    <div class="modal-content">
+      <form #medicationForm="ngForm" (ngSubmit)="onSaveClicked()" novalidate>
+        <div class="modal-header">
+          <h4 class="modal-title">{{ formMode === 'edit' ? 'Ubah Obat' : 'Tambah Obat' }}</h4>
+          <button type="button" class="close" (click)="formModal.hide()" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <div *ngIf="formLoading" class="text-muted small mb-2">
+            <span class="spinner-border spinner-border-sm mr-1"></span> Memuat data...
+          </div>
+          <div *ngIf="formError" class="alert alert-danger py-2">{{ formError }}</div>
+
+          <!-- ---------- Item data ---------- -->
+          <div class="row">
+            <div class="form-group col-md-6">
+              <label for="itemCode">Kode Item <span class="text-danger">*</span></label>
+              <input id="itemCode" type="text" class="form-control" name="itemCode" #itemCode="ngModel"
+                     [(ngModel)]="form.itemCode" required maxlength="50" [readonly]="formMode === 'edit'"
+                     [class.is-invalid]="itemCode.invalid && itemCode.touched" placeholder="Contoh: INV-000001">
+              <div class="invalid-feedback">Kode item wajib diisi</div>
+              <small *ngIf="formMode === 'edit'" class="form-text text-muted">Kode item tidak dapat diubah</small>
+            </div>
+            <div class="form-group col-md-6">
+              <label for="medName">Nama Obat <span class="text-danger">*</span></label>
+              <input id="medName" type="text" class="form-control" name="name" #medName="ngModel"
+                     [(ngModel)]="form.name" required maxlength="150"
+                     [class.is-invalid]="medName.invalid && medName.touched" placeholder="Contoh: PANADOL">
+              <div class="invalid-feedback">Nama obat wajib diisi</div>
+            </div>
+
+            <div class="form-group col-md-6">
+              <label for="brandId">
+                Merek
+                <span *ngIf="brandOptionsLoading" class="spinner-border spinner-border-sm text-muted ml-1"></span>
+              </label>
+              <select id="brandId" class="form-control" name="brandId" [(ngModel)]="form.brandId">
+                <option value="">{{ brandOptions.length ? '-- Pilih Merek --' : '-- Belum ada data merek --' }}</option>
+                <option *ngFor="let o of brandOptions" [value]="o.id">{{ o.label }}</option>
+                <!-- keeps the current value visible if its brand was deleted / is not in the list -->
+                <option *ngIf="form.brandId && !brandOptionsLoading && !hasOption(brandOptions, form.brandId)"
+                        [value]="form.brandId">(Merek tidak aktif)</option>
+              </select>
+            </div>
+            <div class="form-group col-md-6">
+              <label for="unitId">
+                Satuan
+                <span *ngIf="unitOptionsLoading" class="spinner-border spinner-border-sm text-muted ml-1"></span>
+              </label>
+              <select id="unitId" class="form-control" name="unitId" [(ngModel)]="form.unitId">
+                <option value="">{{ unitOptions.length ? '-- Pilih Satuan --' : '-- Belum ada data satuan --' }}</option>
+                <option *ngFor="let o of unitOptions" [value]="o.id">{{ o.label }}</option>
+                <!-- keeps the current value visible if its unit was deleted / is not in the list -->
+                <option *ngIf="form.unitId && !unitOptionsLoading && !hasOption(unitOptions, form.unitId)"
+                        [value]="form.unitId">(Satuan tidak aktif)</option>
+              </select>
+            </div>
+
+            <div class="form-group col-md-4">
+              <label for="itemType">
+                Tipe Item
+                <span *ngIf="lovOptionsLoading" class="spinner-border spinner-border-sm text-muted ml-1"></span>
+              </label>
+              <select id="itemType" class="form-control" name="itemType" [(ngModel)]="form.itemType">
+                <option value="">-- Pilih Tipe --</option>
+                <option *ngFor="let o of itemTypeOptions" [value]="o.id">{{ o.label }}</option>
+                <option *ngIf="form.itemType && !lovOptionsLoading && !hasOption(itemTypeOptions, form.itemType)"
+                        [value]="form.itemType">(Tidak aktif)</option>
+              </select>
+            </div>
+            <div class="form-group col-md-4">
+              <label for="variant">
+                Varian
+                <span *ngIf="lovOptionsLoading" class="spinner-border spinner-border-sm text-muted ml-1"></span>
+              </label>
+              <select id="variant" class="form-control" name="variant" [(ngModel)]="form.variant">
+                <option value="">-- Pilih Varian --</option>
+                <option *ngFor="let o of variantOptions" [value]="o.id">{{ o.label }}</option>
+                <option *ngIf="form.variant && !lovOptionsLoading && !hasOption(variantOptions, form.variant)"
+                        [value]="form.variant">(Tidak aktif)</option>
+              </select>
+            </div>
+            <div class="form-group col-md-4">
+              <label for="category">
+                Kategori
+                <span *ngIf="lovOptionsLoading" class="spinner-border spinner-border-sm text-muted ml-1"></span>
+              </label>
+              <select id="category" class="form-control" name="category" [(ngModel)]="form.category">
+                <option value="">-- Pilih Kategori --</option>
+                <option *ngFor="let o of categoryOptions" [value]="o.id">{{ o.label }}</option>
+                <option *ngIf="form.category && !lovOptionsLoading && !hasOption(categoryOptions, form.category)"
+                        [value]="form.category">(Tidak aktif)</option>
+              </select>
+            </div>
+
+            <div class="form-group col-md-6">
+              <label for="warehouse">Gudang</label>
+              <input id="warehouse" type="text" class="form-control" name="warehouse"
+                     [(ngModel)]="form.warehouse" maxlength="100" placeholder="Contoh: WAR">
+            </div>
+            <div class="form-group col-md-6">
+              <label for="minimumStock">Minimum Stok</label>
+              <input id="minimumStock" type="text" inputmode="numeric" class="form-control text-right"
+                     name="minimumStock" #minimumStock="ngModel" appNumberOnly="integer"
+                     [(ngModel)]="form.minimumStock" pattern="^\d*$" maxlength="9"
+                     [class.is-invalid]="minimumStock.invalid && minimumStock.touched" placeholder="0">
+              <div class="invalid-feedback">Hanya angka</div>
+            </div>
+
+            <div class="form-group col-md-6">
+              <label for="purchasePrice">Harga Beli</label>
+              <div class="input-group">
+                <div class="input-group-prepend"><span class="input-group-text">Rp</span></div>
+                <input id="purchasePrice" type="text" inputmode="decimal" class="form-control text-right"
+                       name="purchasePrice" #purchasePrice="ngModel" appNumberOnly="decimal"
+                       [(ngModel)]="form.purchasePrice" pattern="^\d+(\.\d{1,2})?$" maxlength="15"
+                       [class.is-invalid]="purchasePrice.invalid && purchasePrice.touched" placeholder="0.00">
+                <div class="invalid-feedback">Format angka desimal tidak valid (contoh: 2000.50)</div>
+              </div>
+            </div>
+            <div class="form-group col-md-6">
+              <label for="sellPrice">Harga Jual</label>
+              <div class="input-group">
+                <div class="input-group-prepend"><span class="input-group-text">Rp</span></div>
+                <input id="sellPrice" type="text" inputmode="decimal" class="form-control text-right"
+                       name="sellPrice" #sellPrice="ngModel" appNumberOnly="decimal"
+                       [(ngModel)]="form.sellPrice" pattern="^\d+(\.\d{1,2})?$" maxlength="15"
+                       [class.is-invalid]="sellPrice.invalid && sellPrice.touched" placeholder="0.00">
+                <div class="invalid-feedback">Format angka desimal tidak valid (contoh: 2500.50)</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ---------- Batches (UI only until "Simpan") ---------- -->
+          <hr class="mt-1">
+          <h6 class="mb-2">Batch</h6>
+
+          <div class="form-row align-items-end"
+               [class.bg-light]="editingBatchIndex !== null" [class.p-2]="editingBatchIndex !== null">
+            <div class="form-group col-md-5 mb-2">
+              <label for="batchNo" class="small mb-1">Batch No</label>
+              <input id="batchNo" type="text" class="form-control form-control-sm" maxlength="50"
+                     [(ngModel)]="batchForm.batchNo" [ngModelOptions]="{ standalone: true }"
+                     (keydown.enter)="onBatchEnter($event)" placeholder="Contoh: BA-12345">
+            </div>
+            <div class="form-group col-md-4 mb-2">
+              <label for="expiryDate" class="small mb-1">Expiry Date</label>
+              <input id="expiryDate" type="date" class="form-control form-control-sm"
+                     [(ngModel)]="batchForm.expiryDate" [ngModelOptions]="{ standalone: true }"
+                     (keydown.enter)="onBatchEnter($event)">
+            </div>
+            <div class="form-group col-md-3 mb-2 text-nowrap">
+              <button type="button" class="btn btn-sm mr-1"
+                      [ngClass]="editingBatchIndex !== null ? 'btn-warning' : 'btn-success'"
+                      (click)="saveBatch()">
+                <i class="fa" [ngClass]="editingBatchIndex !== null ? 'fa-check' : 'fa-plus'"></i>
+                {{ editingBatchIndex !== null ? 'Perbarui' : 'Tambah' }}
+              </button>
+              <button *ngIf="editingBatchIndex !== null" type="button" class="btn btn-sm btn-secondary"
+                      (click)="cancelBatchEdit()">
+                Batal
+              </button>
+            </div>
+          </div>
+          <div *ngIf="batchError" class="text-danger small mb-2">{{ batchError }}</div>
+
+          <table class="table table-sm table-bordered mb-0">
+            <thead class="thead-light">
+              <tr>
+                <th style="width: 50px" class="text-center">No</th>
+                <th>Batch No</th>
+                <th style="width: 160px">Expiry Date</th>
+                <th style="width: 100px" class="text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngIf="batches.length === 0">
+                <td colspan="4" class="text-center text-muted">Belum ada batch</td>
+              </tr>
+              <tr *ngFor="let b of batches; let i = index" [class.table-warning]="editingBatchIndex === i">
+                <td class="text-center">{{ i + 1 }}</td>
+                <td>{{ b.batchNo }}</td>
+                <td>{{ b.expiryDate }}</td>
+                <td class="text-center text-nowrap">
+                  <button type="button" class="btn btn-sm btn-warning mr-1" title="Ubah batch" (click)="editBatch(i)">
+                    <i class="fa fa-pencil"></i>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-danger" title="Hapus batch" (click)="removeBatch(i)">
+                    <i class="fa fa-trash"></i>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="formModal.hide()">Batal</button>
+          <button type="submit" class="btn btn-primary" [disabled]="formLoading">
+            <i class="fa fa-save"></i> Simpan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ================= CONFIRMATION POPUP (save & delete) ================= -->
+<div bsModal #confirmModal="bs-modal" class="modal fade" tabindex="-1" role="dialog" aria-hidden="true"
+     [config]="{ backdrop: 'static', keyboard: false }" style="z-index: 1060; background: rgba(0, 0, 0, .3);">
+  <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
+    <div class="modal-content" *ngIf="confirm">
+      <div class="modal-header">
+        <h5 class="modal-title">{{ confirm.title }}</h5>
+      </div>
+      <div class="modal-body">
+        {{ confirm.message }}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" [disabled]="processing" (click)="confirmModal.hide()">
+          Batal
+        </button>
+        <button type="button" class="btn {{ confirm.confirmClass }}" [disabled]="processing" (click)="onConfirm()">
+          <span *ngIf="processing" class="spinner-border spinner-border-sm mr-1"></span>
+          {{ confirm.confirmText }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

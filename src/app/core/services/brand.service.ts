@@ -28,6 +28,10 @@ export class BrandService {
       .pipe(map(res => res.data));
   }
 
+  getAll(): Observable<Brand[]> {
+    return this.http.get<ApiResponse<Brand[]>>(this.url + '/list').pipe(map(res => res.data || []));
+  }
+
   getById(id: string): Observable<Brand> {
     return this.http.get<ApiResponse<Brand>>(this.url + '/' + id).pipe(map(res => res.data));
   }

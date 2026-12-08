@@ -2,6 +2,7 @@ import { NgModule } from '@angular/core';
 import { Routes, RouterModule } from '@angular/router';
 
 import { BrandsComponent } from './brands/brands.component';
+import { MedicationsComponent } from './medications/medications.component';
 
 const routes: Routes = [
   {
@@ -13,6 +14,11 @@ const routes: Routes = [
         path: 'brands',
         component: BrandsComponent,
         data: { title: 'Daftar Merek Obat' }
+      },
+      {
+        path: 'medications',
+        component: MedicationsComponent,
+        data: { title: 'Daftar Obat' }
       }
     ]
   }

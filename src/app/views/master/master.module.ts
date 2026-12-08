@@ -6,6 +6,8 @@ import { PaginationModule } from 'ngx-bootstrap/pagination';
 
 import { MasterRoutingModule } from './master-routing.module';
 import { BrandsComponent } from './brands/brands.component';
+import { MedicationsComponent } from './medications/medications.component';
+import { NumberOnlyDirective } from '../../core/directives/number-only.directive';
 
 @NgModule({
   imports: [
@@ -15,6 +17,10 @@ import { BrandsComponent } from './brands/brands.component';
     ModalModule.forRoot(),
     PaginationModule.forRoot()
   ],
-  declarations: [BrandsComponent]
+  declarations: [
+    BrandsComponent,
+    MedicationsComponent,
+    NumberOnlyDirective
+  ]
 })
 export class MasterModule {}
